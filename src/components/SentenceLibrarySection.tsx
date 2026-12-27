@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
+import { Alert } from 'react-native';
 import {
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -169,32 +169,19 @@ export function SentenceLibrarySection({
                 <View style={styles.sentenceActions}>
                   <Pressable
                     onPress={() => {
-                      Alert.alert(
-                        'Xóa câu này?',
-                        'Câu đã xóa sẽ không xuất hiện trong thư viện và phần ôn tập nữa.',
-                        [
-                          { text: 'Hủy', style: 'cancel' },
-                          {
-                            text: 'Xóa',
-                            style: 'destructive',
-                            onPress: () => {
-                              onDeleteSentence(item.id).catch((error) => {
-                                Alert.alert(
-                                  'Không thể xóa câu',
-                                  error instanceof Error ? error.message : 'Vui lòng thử lại.',
-                                );
-                              });
-                            },
-                          },
-                        ],
-                      );
+                      onDeleteSentence(item.id).catch((error) => {
+                        Alert.alert(
+                          'Delete failed',
+                          error instanceof Error ? error.message : 'Please try again.',
+                        );
+                      });
                     }}
                     style={styles.deleteButton}
                     accessibilityRole="button"
-                    accessibilityLabel="Xóa câu"
+                    accessibilityLabel="Delete sentence"
+                    hitSlop={8}
                   >
-                    <Ionicons name="trash-outline" size={15} color={Colors.errorText} />
-                    <Text style={styles.deleteButtonText}>Xóa câu</Text>
+                    <Ionicons name="close" size={18} color={Colors.errorText} />
                   </Pressable>
                 </View>
 
@@ -374,18 +361,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   deleteButton: {
-    flexDirection: 'row',
+    width: 28,
+    height: 28,
     alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+    justifyContent: 'center',
     borderRadius: Radii.pill,
     backgroundColor: Colors.errorSoft,
-  },
-  deleteButtonText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: Colors.errorText,
   },
   meaningBox: {
     flexDirection: 'row',
