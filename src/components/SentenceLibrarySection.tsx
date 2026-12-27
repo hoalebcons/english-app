@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
 import {
+  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -21,6 +22,7 @@ interface SentenceLibrarySectionProps {
   activeFilterTagId: number | null;
   onSelectFilterTagId: (tagId: number) => void;
   onPressReview: () => void;
+  onDeleteSentence: (sentenceId: number) => Promise<void>;
 }
 
 const TIME_FILTERS: { key: ReviewTimeFilter; label: string }[] = [
@@ -38,6 +40,7 @@ export function SentenceLibrarySection({
   activeFilterTagId,
   onSelectFilterTagId,
   onPressReview,
+  onDeleteSentence,
 }: SentenceLibrarySectionProps) {
   const [revealedIds, setRevealedIds] = useState<Record<number, boolean>>({});
 
@@ -162,6 +165,38 @@ export function SentenceLibrarySection({
                   </Text>
                   {after}
                 </Text>
+
+                <View style={styles.sentenceActions}>
+                  <Pressable
+                    onPress={() => {
+                      Alert.alert(
+                        'Xóa câu này?',
+                        'Câu đã xóa sẽ không xuất hiện trong thư viện và phần ôn tập nữa.',
+                        [
+                          { text: 'Hủy', style: 'cancel' },
+                          {
+                            text: 'Xóa',
+                            style: 'destructive',
+                            onPress: () => {
+                              onDeleteSentence(item.id).catch((error) => {
+                                Alert.alert(
+                                  'Không thể xóa câu',
+                                  error instanceof Error ? error.message : 'Vui lòng thử lại.',
+                                );
+                              });
+                            },
+                          },
+                        ],
+                      );
+                    }}
+                    style={styles.deleteButton}
+                    accessibilityRole="button"
+                    accessibilityLabel="Xóa câu"
+                  >
+                    <Ionicons name="trash-outline" size={15} color={Colors.errorText} />
+                    <Text style={styles.deleteButtonText}>Xóa câu</Text>
+                  </Pressable>
+                </View>
 
                 {isRevealed ? (
                   <Pressable
@@ -332,6 +367,25 @@ const styles = StyleSheet.create({
   },
   highlightWordActive: {
     backgroundColor: Colors.yellow,
+  },
+  sentenceActions: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    alignItems: 'center',
+  },
+  deleteButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: Radii.pill,
+    backgroundColor: Colors.errorSoft,
+  },
+  deleteButtonText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: Colors.errorText,
   },
   meaningBox: {
     flexDirection: 'row',
