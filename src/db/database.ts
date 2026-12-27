@@ -274,6 +274,18 @@ export async function fetchAllSentences(): Promise<Sentence[]> {
   }));
 }
 
+export async function deleteSentenceById(sentenceId: number): Promise<void> {
+  const db = await getDatabase();
+  await db.withTransactionAsync(async () => {
+    // Remove tag links explicitly before deleting the sentence.
+    await db.runAsync(
+      'DELETE FROM sentence_tags WHERE sentence_id = ?',
+      sentenceId,
+    );
+    await db.runAsync('DELETE FROM sentences WHERE id = ?', sentenceId);
+  });
+}
+
 export async function insertSentence(input: NewSentenceInput): Promise<Sentence> {
   const db = await getDatabase();
   const now = Date.now();
