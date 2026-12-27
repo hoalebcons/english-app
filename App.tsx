@@ -17,6 +17,7 @@ import { TagManagerModal } from './src/components/TagManagerModal';
 import {
   createTag,
   deleteTagById,
+  deleteSentenceById,
   fetchAllSentences,
   fetchAllTags,
   insertSentence,
@@ -111,6 +112,11 @@ function MyEnglishApp() {
     setSentences((prev) => [created, ...prev]);
   };
 
+  const handleDeleteSentence = async (sentenceId: number) => {
+    await deleteSentenceById(sentenceId);
+    setSentences((prev) => prev.filter((item) => item.id !== sentenceId));
+  };
+
   const handleAddTag = async (name: string) => {
     await createTag(name);
     await loadData();
@@ -179,6 +185,7 @@ function MyEnglishApp() {
                 activeFilterTagId={activeFilterTagId}
                 onSelectFilterTagId={setActiveFilterTagId}
                 onPressReview={() => setReviewModalVisible(true)}
+                onDeleteSentence={handleDeleteSentence}
               />
             </View>
           )}
