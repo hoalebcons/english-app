@@ -1,15 +1,16 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import type { Sentence } from '../types';
+import type { Sentence } from '../types/index.ts';
 import {
   calculateAccuracy,
   createBlank,
+  filterSentences,
   filterSentencesByTimeRange,
   isAnswerCorrect,
   pickRandomSentence,
   splitSentenceAroundTarget,
   tokenizeSentence,
-} from './sentence';
+} from './sentence.ts';
 
 function makeSentence(overrides: Partial<Sentence> = {}): Sentence {
   const text = overrides.sentence ?? 'We need to investigate this issue carefully.';
@@ -89,12 +90,39 @@ test('filterSentencesByTimeRange filters 7d, 30d, and all accurately', () => {
   );
 });
 
-test('pickRandomSentence avoids repeating excluded id when multiple exist', () => {
+test('pickRandomSentence returns null when all sentences are excluded', () => {
   const list = [makeSentence({ id: 1 }), makeSentence({ id: 2 }), makeSentence({ id: 3 })];
-  const picked = pickRandomSentence(list, 1, () => 0);
-  assert.equal(picked?.id, 2);
-  assert.equal(pickRandomSentence([list[0]], 1)?.id, 1);
+  assert.equal(pickRandomSentence(list, 1, () => 0)?.id, 2);
+  assert.equal(pickRandomSentence(list, [1, 2], () => 0)?.id, 3);
+  assert.equal(pickRandomSentence(list, [1, 2, 3], () => 0), null);
+  assert.equal(pickRandomSentence([list[0]], 1), null);
   assert.equal(pickRandomSentence([], null), null);
+});
+
+test('filterSentences combines time range and tag filter', () => {
+  const now = 1_800_000_000_000;
+  const day = 24 * 60 * 60 * 1000;
+  const daily = { id: 1, name: 'Daily', sortOrder: 1, isAll: false };
+  const work = { id: 2, name: 'Business', sortOrder: 2, isAll: false };
+  const all = { id: 3, name: 'All', sortOrder: 3, isAll: true };
+  const list = [
+    makeSentence({ id: 1, createdAt: now - 2 * day, tags: [daily] }),
+    makeSentence({ id: 2, createdAt: now - 2 * day, tags: [work] }),
+    makeSentence({ id: 3, createdAt: now - 20 * day, tags: [daily] }),
+  ];
+
+  assert.deepEqual(
+    filterSentences(list, '7d', daily, now).map((s) => s.id),
+    [1],
+  );
+  assert.deepEqual(
+    filterSentences(list, '30d', daily, now).map((s) => s.id),
+    [1, 3],
+  );
+  assert.deepEqual(
+    filterSentences(list, '7d', all, now).map((s) => s.id),
+    [1, 2],
+  );
 });
 
 test('calculateAccuracy matches spec format example', () => {

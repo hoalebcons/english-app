@@ -1,4 +1,4 @@
-import type { ReviewTimeFilter, Sentence, SentenceToken } from '../types';
+import type { ReviewTimeFilter, Sentence, SentenceToken, Tag } from '../types';
 
 const WORD_REGEX = /[A-Za-z]+(?:['’-][A-Za-z]+)*/g;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -128,24 +128,45 @@ export function filterSentencesByTimeRange(
 }
 
 /**
+ * Filters sentences by both time range and context tag.
+ */
+export function filterSentences(
+  sentences: Sentence[],
+  timeFilter: ReviewTimeFilter,
+  activeTag: Tag | null,
+  now: number = Date.now(),
+): Sentence[] {
+  const byTime = filterSentencesByTimeRange(sentences, timeFilter, now);
+  if (!activeTag || activeTag.isAll) return byTime;
+  return byTime.filter((item) =>
+    item.tags.some((tag) => tag.id === activeTag.id),
+  );
+}
+
+/**
  * Picks a random sentence from the eligible pool.
- * Avoids repeating the current sentence when more than one sentence is available.
+ * Avoids repeating excluded IDs when provided.
  */
 export function pickRandomSentence(
   pool: Sentence[],
-  excludeId?: number | null,
+  excludeIds?: number | number[] | null,
   randomFn: () => number = Math.random,
 ): Sentence | null {
   if (pool.length === 0) return null;
-  if (pool.length === 1) return pool[0];
 
+  const excludedSet = new Set(
+    excludeIds === undefined || excludeIds === null
+      ? []
+      : Array.isArray(excludeIds)
+        ? excludeIds
+        : [excludeIds],
+  );
   const candidates =
-    excludeId !== undefined && excludeId !== null
-      ? pool.filter((item) => item.id !== excludeId)
-      : pool;
-  const targetPool = candidates.length > 0 ? candidates : pool;
-  const idx = Math.floor(randomFn() * targetPool.length);
-  return targetPool[Math.min(idx, targetPool.length - 1)];
+    excludedSet.size > 0 ? pool.filter((item) => !excludedSet.has(item.id)) : pool;
+
+  if (candidates.length === 0) return null;
+  const idx = Math.floor(randomFn() * candidates.length);
+  return candidates[Math.min(idx, candidates.length - 1)];
 }
 
 /**
